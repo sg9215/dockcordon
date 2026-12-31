@@ -65,8 +65,14 @@ jobs:
           diff -u examples/receipts/clean-context.report.txt /tmp/clean.txt
       - name: Determinism (two runs, byte-identical JSON)
         run: |
-          python dockcordon.py audit examples/Dockerfile.vulnerable --format json > /tmp/a.json
-          python dockcordon.py audit examples/Dockerfile.vulnerable --format json > /tmp/b.json
+          set +e
+          python dockcordon.py audit examples/Dockerfile.vulnerable --format json > /tmp/a.json; rc=$?
+          set -e
+          test "$rc" -eq 2
+          set +e
+          python dockcordon.py audit examples/Dockerfile.vulnerable --format json > /tmp/b.json; rc=$?
+          set -e
+          test "$rc" -eq 2
           diff -u /tmp/a.json /tmp/b.json
       - name: Repo hygiene (no credential-shaped literals committed)
         run: python -m pytest tests/test_adversarial.py::test_repo_files_free_of_token_patterns -q
