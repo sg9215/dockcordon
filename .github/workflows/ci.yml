@@ -35,6 +35,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install test runner
+        run: python -m pip install pytest  # test runner only; engine has zero deps
       - name: Vulnerable example BLOCKs (exit 2) with byte-exact receipt
         run: |
           set +e
