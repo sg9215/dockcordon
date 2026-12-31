@@ -281,6 +281,12 @@ def test_engine_no_subprocess_import():
 # self-scan: the repo must not contain live credential patterns
 # --------------------------------------------------------------------------
 def test_repo_files_free_of_token_patterns():
+    """No credential-shaped literals in COMMITTED SOURCE. Bytecode
+    artifacts (__pycache__/*.pyc) are skipped: pytest compiles this very
+    test module after the scan target is known, and CPython constant-folds
+    the runtime-assembled example tokens into .pyc constants - bytecode is
+    a build artifact of the test run itself, never committed (see
+    .gitignore and the remote file tree)."""
     import dockcordon
     root = os.path.dirname(dockcordon.__file__)
     patterns = [
@@ -292,8 +298,12 @@ def test_repo_files_free_of_token_patterns():
     ]
     compiled = [(p, __import__("re").compile(p)) for p in patterns]
     hits = []
-    for base, _dirs, files in os.walk(root):
+    skipped_dirs = {"__pycache__", ".pytest_cache", ".git"}
+    for base, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in skipped_dirs]
         for fn in files:
+            if fn.endswith((".pyc", ".pyo")):
+                continue
             fp = os.path.join(base, fn)
             try:
                 with open(fp, encoding="utf-8", errors="replace") as fh:

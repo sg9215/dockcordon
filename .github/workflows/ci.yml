@@ -20,7 +20,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install test runner
         run: python -m pip install pytest  # test runner only; engine has zero deps
-      - name: Test suite (248 cases)
+      - name: Test suite (271 cases)
         run: python -m pytest tests/ -q
       - name: Selfcheck (engine integrity)
         run: python dockcordon.py selfcheck
