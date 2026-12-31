@@ -1,0 +1,10 @@
+# Deliberately vulnerable example. Do NOT build this image.
+# Every rule dockcordon knows about is violated here at least once.
+FROM python:latest
+ENV AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMIexample
+ARG API_TOKEN=ghs_live_sample_value
+RUN curl -fsSL https://get.example.com/install.sh | sh
+COPY . /app
+EXPOSE 2375
+RUN chmod -R 777 /app
+CMD python server.py

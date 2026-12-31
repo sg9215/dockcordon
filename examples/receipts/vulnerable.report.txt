@@ -1,0 +1,45 @@
+# dockcordon receipt - examples/Dockerfile.vulnerable
+
+**Verdict: BLOCK** - BLOCK - do not build
+HIGH 6 / MEDIUM 2 / LOW 2
+
+- **[LOW] DK-HYG-002** (line 3, stage stage0)
+  - evidence: `FROM python:latest`
+  - why: final stage declares CMD/ENTRYPOINT but no HEALTHCHECK: orchestrators cannot detect a wedged process.
+  - fix: Add a HEALTHCHECK with a cheap, meaningful probe.
+- **[MEDIUM] DK-PIN-001** (line 3, stage stage0)
+  - evidence: `FROM python:latest`
+  - why: base image is floating (:latest): builds are not reproducible and a mutated/poisoned tag ships into your image.
+  - fix: Pin an exact version tag (e.g. python:3.12.7-slim) or a digest (image@sha256:...).
+- **[HIGH] DK-ROOT-001** (line 3, stage stage0)
+  - evidence: `FROM python:latest`
+  - why: no USER anywhere in the final stage: the container runs as root (most base images default to root).
+  - fix: Add a dedicated, non-root USER as the final USER instruction.
+- **[HIGH] DK-ENV-001** (line 4, stage stage0)
+  - evidence: `AWS_SECRET_ACCESS_KEY=<redacted:20 chars>`
+  - why: ENV 'AWS_SECRET_ACCESS_KEY' holds a literal value that looks like a secret; shipped in the final image and readable via docker inspect/history.
+  - fix: Remove the literal; inject at runtime (secrets manager, --mount=type=secret for build-time needs).
+- **[HIGH] DK-ARG-001** (line 5, stage stage0)
+  - evidence: `API_TOKEN=<redacted:21 chars>`
+  - why: ARG 'API_TOKEN' looks like a secret; literal secret baked into the Dockerfile.
+  - fix: Use --mount=type=secret (BuildKit) instead of build args for secrets.
+- **[HIGH] DK-RUN-001** (line 6, stage stage0)
+  - evidence: `curl -fsSL https://get.example.com/install.sh | sh`
+  - why: build downloads code from the network and executes it immediately: a compromised upstream, MITM, or hijacked domain becomes build-time code execution.
+  - fix: Install from a pinned, verified package index or fetch a versioned artifact and verify its checksum/signature before executing.
+- **[MEDIUM] DK-COPY-002** (line 7, stage stage0)
+  - evidence: `COPY . /app`
+  - why: broad COPY source '.': every file not excluded by .dockerignore enters layers and the daemon - including anything you forgot was there.
+  - fix: Copy specific paths, and pair with a reviewed .dockerignore (run: dockcordon context .).
+- **[HIGH] DK-PORT-001** (line 8, stage stage0)
+  - evidence: `EXPOSE 2375`
+  - why: exposes port 2375 (Docker engine API): anyone reaching this container can drive the Docker engine.
+  - fix: Never expose the Docker API in application images; bind the engine to a socket or an authorized endpoint only.
+- **[HIGH] DK-PRIV-001** (line 9, stage stage0)
+  - evidence: `RUN chmod -R 777 /app`
+  - why: world-writable permissions (chmod 777 / a+rwx): any process in the container can tamper with the path.
+  - fix: Set least-privilege ownership (chown app:app) and 0700/0755 as appropriate.
+- **[LOW] DK-CMD-001** (line 10, stage stage0)
+  - evidence: `CMD python server.py`
+  - why: shell-form CMD/ENTRYPOINT runs under /bin/sh -c: no signal handling, so SIGTERM never reaches your process.
+  - fix: Use JSON exec form: CMD ["./server", "serve"].

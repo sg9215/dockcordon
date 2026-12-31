@@ -1,0 +1,6 @@
+# dockcordon receipt - examples/Dockerfile.hardened
+
+**Verdict: PASS** - PASS - clean cordon
+HIGH 0 / MEDIUM 0 / LOW 0
+
+No findings. This is not a guarantee - see SECURITY.md for what static analysis cannot see.

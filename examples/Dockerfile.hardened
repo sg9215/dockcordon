@@ -1,0 +1,11 @@
+# Hardened example: pins the base, drops root, healthchecks, JSON exec form.
+# Note: the digest below is an ILLUSTRATIVE sample, not a real image digest.
+FROM python:3.12.7-slim@sha256:e10dbc75f87b5cb7c53f009e6a5f9b3b1de0e515a6bdae2c8b0b1c9e0db6db0d
+WORKDIR /app
+COPY requirements.txt .
+COPY src/ ./src/
+RUN pip install --no-cache-dir -r requirements.txt
+RUN useradd --uid 10001 appuser
+USER 10001:10001
+HEALTHCHECK --interval=30s --timeout=3s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+CMD ["python", "server.py"]

@@ -1,0 +1,8 @@
+# dockcordon receipt - examples/clean-context/Dockerfile
+
+**Verdict: PASS** - PASS - clean cordon
+HIGH 0 / MEDIUM 0 / LOW 0
+
+No findings. This is not a guarantee - see SECURITY.md for what static analysis cannot see.
+
+Context: scanned 3 files, content-scanned 2 (cap-skipped 0), symlinks skipped 0, .dockerignore present: True (7 patterns).

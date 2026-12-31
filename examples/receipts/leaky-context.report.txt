@@ -1,0 +1,27 @@
+# dockcordon receipt - examples/leaky-context/Dockerfile
+
+**Verdict: BLOCK** - BLOCK - do not build
+HIGH 2 / MEDIUM 2 / LOW 1
+
+- **[HIGH] DK-CTX-001** (.env:-)
+  - evidence: `.env  (not excluded (no .dockerignore present))`
+  - why: sensitive path (environment file (.env)) ships in the build context: it lands in the daemon, in layer caches, and in any COPY . . you have.
+  - fix: Add it to .dockerignore (verify with 'dockcordon context .') and never rely on later cleanup steps.
+- **[MEDIUM] DK-CTX-003** (-)
+  - evidence: `.dockerignore (missing)`
+  - why: no .dockerignore in the build context while the Dockerfile copies broadly: everything in this directory (including tomorrow's accidental secrets) ships.
+  - fix: Create a reviewed .dockerignore with an allowlist mindset.
+- **[LOW] DK-HYG-002** (line 2, stage stage0)
+  - evidence: `FROM alpine:3.20.1`
+  - why: final stage declares CMD/ENTRYPOINT but no HEALTHCHECK: orchestrators cannot detect a wedged process.
+  - fix: Add a HEALTHCHECK with a cheap, meaningful probe.
+- **[MEDIUM] DK-COPY-002** (line 3, stage stage0)
+  - evidence: `COPY . /app`
+  - why: broad COPY source '.': every file not excluded by .dockerignore enters layers and the daemon - including anything you forgot was there.
+  - fix: Copy specific paths, and pair with a reviewed .dockerignore (run: dockcordon context .).
+- **[HIGH] DK-CTX-002** (deploy-notes.md:5)
+  - evidence: `deploy-notes.md:5  -----BEGIN ROBOT PRIVATE...`
+  - why: file ships in the build context and its content matches a high-signal secret pattern (private key block).
+  - fix: Revoke the secret (it is burned), remove the file from the context, add it to .dockerignore, and rotate keys.
+
+Context: scanned 4 files, content-scanned 4 (cap-skipped 0), symlinks skipped 0, .dockerignore present: False (0 patterns).
